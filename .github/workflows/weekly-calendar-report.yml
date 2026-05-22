@@ -1,0 +1,63 @@
+name: Weekly Calendar Report
+
+on:
+  schedule:
+    # Run every Sunday at 9 AM UTC 
+    - cron: '0 9 * * 0'  # 0 = Sunday
+  workflow_dispatch: # Allow manual trigger for testing
+
+jobs:
+  calendar-report:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Setup Conda Environment
+      uses: conda-incubator/setup-miniconda@v3
+      with:
+        environment-file: environment.yml
+        activate-environment: calendar-automation
+        python-version: 3.11
+        auto-activate-base: false
+        auto-update-conda: true
+
+    - name: Check conda environment
+      shell: bash -el {0}  # This ensures conda activation works
+      run: | 
+        conda info
+        conda list
+        which python
+        python --version
+
+    - name: Generate Calendar Report
+      shell: bash -el {0}  
+      env:
+        ICLOUD_USERNAME: ${{ secrets.ICLOUD_USERNAME }}
+        ICLOUD_APP_PASSWORD: ${{ secrets.ICLOUD_APP_PASSWORD }}
+        EVENT_NAME: ${{ secrets.EVENT_NAME }}
+      run: |
+        echo "=== WEEKLY CALENDAR REPORT ==="
+        echo "Generated: $(date)"
+        echo "Workflow Run: ${{ github.run_id }}"
+        echo ""
+        echo "Active conda environment: $CONDA_DEFAULT_ENV"
+        
+        # Run the script and capture output
+        python -m calentrack.core --period week > calendar_output.txt 2>&1
+        
+        # Display in logs
+        cat calendar_output.txt
+        
+        # Add to GitHub workflow summary
+        echo "## 📅 Weekly Calendar Report" >> $GITHUB_STEP_SUMMARY
+        echo "**Generated:** $(date)" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "### Calendar Output:" >> $GITHUB_STEP_SUMMARY
+        echo '```' >> $GITHUB_STEP_SUMMARY
+        cat calendar_output.txt >> $GITHUB_STEP_SUMMARY
+        echo '```' >> $GITHUB_STEP_SUMMARY
+        
+        echo ""
+        echo "=== END REPORT ==="
