@@ -1,4 +1,4 @@
-name: calendar-automation
+name: calentrack
 channels:
   - conda-forge
   - defaults
